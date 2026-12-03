@@ -20,10 +20,20 @@
    verdict. It is kept as its own named rule so that downstream automation has a stable handle
    to match on, since a PE imphash is not available in every schema.
 
-   Known limitation: DotNet_Encrypted_Payload_Blob has been validated against native PEs
-   (0 false positives) but NOT against a corpus of benign obfuscated or single-file-bundled
-   .NET, where compressed payloads could raise .text entropy legitimately. It is scored as a
-   technique rather than as malware for that reason.
+   False positives were checked against known-good managed assemblies, not just against native
+   PEs. Newtonsoft.Json, Serilog, Dapper, System.Text.Json and System.Private.CoreLib all land
+   at .text entropy 5.93-6.61 and none matches DotNet_Encrypted_Payload_Blob. That set
+   deliberately includes System.Private.CoreLib (14 MB, ReadyToRun, with native code compiled
+   in) because it is the most plausible way a legitimate assembly reaches high entropy -- it
+   measures 6.48.
+
+   So the threshold sits in a real gap: 6.61 below it, 7.15 above, roughly 0.4 of margin either
+   side.
+
+   Remaining limitation: deliberately obfuscated commercial software and single-file bundles are
+   still untested, and either could compress a payload into .text legitimately. The rule stays
+   scored as a technique rather than as malware for that reason -- it should add context, not
+   reach a verdict on its own.
 */
 
 import "pe"
@@ -56,7 +66,7 @@ rule DotNet_Encrypted_Payload_Blob
         author = "security-penguin"
         description = "Managed assembly whose .text section carries an encrypted blob: crypter/loader shape."
         date = "2026-12-03"
-        reference1 = "Measured: crypted .NET loaders at .text entropy 7.15-7.18 vs 5.85-6.51 for clean managed code"
+        reference1 = "Measured: crypted .NET loaders at .text entropy 7.15-7.18; clean managed code 5.85-6.61 (incl. ReadyToRun System.Private.CoreLib at 6.48)"
         triage_description = "Managed assembly with an encrypted payload embedded in IL. Candidate for unpacking before further static analysis."
         triage_score = 5
         category = "TECHNIQUE"
