@@ -30,10 +30,17 @@
    So the threshold sits in a real gap: 6.61 below it, 7.15 above, roughly 0.4 of margin either
    side.
 
-   Remaining limitation: deliberately obfuscated commercial software and single-file bundles are
-   still untested, and either could compress a payload into .text legitimately. The rule stays
-   scored as a technique rather than as malware for that reason -- it should add context, not
-   reach a verdict on its own.
+   Single-file bundles were also tested and are structurally out of scope. A .NET single-file
+   publish produces a NATIVE apphost executable with the managed assemblies appended as a
+   bundle, so it carries no COM descriptor and is not a managed PE: self-contained,
+   self-contained + ReadyToRun and framework-dependent single-file builds all fail the
+   DotNet_Assembly gate, and their .text measures 6.35-6.42 in any case. That is worth knowing
+   in both directions -- it means these rules cannot see INSIDE a single-file bundle either, so
+   a malicious bundle is a false NEGATIVE here and would need the bundle extracted first.
+
+   Remaining limitation: deliberately obfuscated commercial software is still untested, and
+   could compress a payload into .text legitimately. The rule stays scored as a technique rather
+   than as malware for that reason -- it should add context, not reach a verdict on its own.
 */
 
 import "pe"
